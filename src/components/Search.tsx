@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { db, BibleVerse } from '../db/database';
+import { db, type BibleVerse } from '../db/database';
 import { useBooks } from '../db/hooks';
 
 interface SearchProps {
