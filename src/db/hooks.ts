@@ -46,3 +46,11 @@ export function useChapterNotes(verseIds: string[]) {
     [verseIds]
   );
 }
+
+export function useBookmarks() {
+  return useLiveQuery(() => db.bookmarks.orderBy('updatedAt').reverse().toArray());
+}
+
+export function useReadingHistory() {
+  return useLiveQuery(() => db.reading_history.get('current'));
+}

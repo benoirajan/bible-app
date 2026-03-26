@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
 import { useChapterVerses, useChapterHighlights, useChapterNotes } from '../db/hooks';
 import { db } from '../db/database';
 import NoteModal from './NoteModal';
@@ -7,18 +8,86 @@ interface ReaderProps {
   versionId: string;
   bookId: string;
   chapter: number;
+  autoSelectRange?: { start: number; end: number };
 }
 
-const Reader: React.FC<ReaderProps> = ({ versionId, bookId, chapter }) => {
+const Reader: React.FC<ReaderProps> = ({ versionId, bookId, chapter, autoSelectRange }) => {
   const [isParagraphMode, setIsParagraphMode] = useState(true);
   const [selectedVerseIds, setSelectedVerseIds] = useState<Set<string>>(new Set());
   const [editingNoteVerseId, setEditingNoteVerseId] = useState<string | null>(null);
   
   const { verses, isLoading } = useChapterVerses(versionId, bookId, chapter);
   
-  React.useEffect(() => {
+  const currentBookmark = useLiveQuery(
+    () => db.bookmarks
+      .where('[bookId+chapter+versionId]')
+      .equals([bookId, chapter, versionId])
+      .filter(bm => bm.verseStart === undefined)
+      .first(),
+    [bookId, chapter, versionId]
+  );
+
+  const isBookmarked = !!currentBookmark;
+
+  const toggleBookmark = async () => {
+    if (isBookmarked) {
+      await db.bookmarks.delete(currentBookmark.id);
+    } else {
+      await db.bookmarks.add({
+        id: crypto.randomUUID(),
+        bookId,
+        chapter,
+        versionId,
+        updatedAt: Date.now()
+      });
+    }
+  };
+
+  const handleRangeBookmark = async () => {
+    if (selectedVerseIds.size === 0) return;
+    
+    const selectedVerses = verses.filter(v => selectedVerseIds.has(v.id));
+    const verseNumbers = selectedVerses.map(v => v.verse);
+    const verseStart = Math.min(...verseNumbers);
+    const verseEnd = Math.max(...verseNumbers);
+
+    await db.bookmarks.add({
+      id: crypto.randomUUID(),
+      bookId,
+      chapter,
+      versionId,
+      verseStart,
+      verseEnd,
+      updatedAt: Date.now()
+    });
+    
     setSelectedVerseIds(new Set());
-  }, [bookId, chapter]);
+  };
+
+  React.useEffect(() => {
+    if (autoSelectRange && verses.length > 0) {
+      const idsToSelect = verses
+        .filter(v => v.verse >= autoSelectRange.start && v.verse <= autoSelectRange.end)
+        .map(v => v.id);
+      setSelectedVerseIds(new Set(idsToSelect));
+    } else {
+      setSelectedVerseIds(new Set());
+    }
+  }, [bookId, chapter, autoSelectRange, verses.length]);
+
+  React.useEffect(() => {
+    const timer = setTimeout(async () => {
+      await db.reading_history.put({
+        id: 'current',
+        versionId,
+        bookId,
+        chapter,
+        updatedAt: Date.now()
+      });
+    }, 2000);
+
+    return () => clearTimeout(timer);
+  }, [versionId, bookId, chapter]);
 
   const verseIds = verses.map(v => v.id);
   const highlights = useChapterHighlights(verseIds) || [];
@@ -108,7 +177,25 @@ const Reader: React.FC<ReaderProps> = ({ versionId, bookId, chapter }) => {
       )}
 
       <div style={{ marginBottom: '20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <h2 style={{ margin: 0 }}>{bookId.toUpperCase()} {chapter}</h2>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <h2 style={{ margin: 0 }}>{bookId.toUpperCase()} {chapter}</h2>
+          <button 
+            onClick={toggleBookmark}
+            style={{ 
+              background: 'none', 
+              border: 'none', 
+              fontSize: '1.5rem', 
+              cursor: 'pointer',
+              color: isBookmarked ? '#fbc02d' : '#ccc',
+              padding: 0,
+              display: 'flex',
+              alignItems: 'center'
+            }}
+            title={isBookmarked ? 'Remove Bookmark' : 'Add Bookmark'}
+          >
+            {isBookmarked ? '🔖' : '📑'}
+          </button>
+        </div>
         <button onClick={() => setIsParagraphMode(!isParagraphMode)}>
           Switch to {isParagraphMode ? 'Verse-per-line' : 'Paragraph'}
         </button>
@@ -130,6 +217,7 @@ const Reader: React.FC<ReaderProps> = ({ versionId, bookId, chapter }) => {
           zIndex: 1001
         }}>
           <span style={{ fontSize: '0.9rem', color: '#666' }}>{selectedVerseIds.size} selected</span>
+          <button onClick={handleRangeBookmark} style={{ background: '#eee', border: '1px solid #ccc', padding: '4px 8px', cursor: 'pointer' }}>🔖 Bookmark</button>
           <button onClick={openNoteForSelection} style={{ background: '#eee', border: '1px solid #ccc', padding: '4px 8px', cursor: 'pointer' }}>Note</button>
           <button onClick={() => handleHighlight('#fff176')} style={{ background: '#fff176', border: '1px solid #ddd', padding: '4px 8px', cursor: 'pointer' }}>Yellow</button>
           <button onClick={() => handleHighlight('#a5d6a7')} style={{ background: '#a5d6a7', border: '1px solid #ddd', padding: '4px 8px', cursor: 'pointer' }}>Green</button>

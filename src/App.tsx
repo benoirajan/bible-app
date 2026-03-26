@@ -17,10 +17,32 @@ function App() {
   
   const [currentBookId, setCurrentBookId] = useState('gen');
   const [currentChapter, setCurrentChapter] = useState(1);
+  const [selectedVerses, setSelectedVerses] = useState<{ start: number; end: number } | null>(null);
   
   const settings = useSettings();
   const notes = useNotes();
   const verses = useVerses();
+
+  // Reset selection when changing book/chapter manually
+  const handleBookChange = (bookId: string) => {
+    setCurrentBookId(bookId);
+    setSelectedVerses(null);
+  };
+
+  const handleChapterChange = (chapter: number) => {
+    setCurrentChapter(chapter);
+    setSelectedVerses(null);
+  };
+
+  const handleBookmarkNavigate = (bookId: string, chapter: number, verseStart?: number, verseEnd?: number) => {
+    setCurrentBookId(bookId);
+    setCurrentChapter(chapter);
+    if (verseStart !== undefined && verseEnd !== undefined) {
+      setSelectedVerses({ start: verseStart, end: verseEnd });
+    } else {
+      setSelectedVerses(null);
+    }
+  };
 
   useEffect(() => {
     const initDB = async () => {
@@ -133,12 +155,18 @@ function App() {
         <Navigation 
           currentBookId={currentBookId} 
           currentChapter={currentChapter} 
-          onBookChange={setCurrentBookId} 
-          onChapterChange={setCurrentChapter} 
+          onBookChange={handleBookChange} 
+          onChapterChange={handleChapterChange}
+          onBookmarkNavigate={handleBookmarkNavigate}
         />
 
         <div style={{ marginBottom: '20px', border: '1px solid #4caf50', borderRadius: '8px', background: '#fff' }}>
-          <Reader versionId='kjv' bookId={currentBookId} chapter={currentChapter} />
+          <Reader 
+            versionId='kjv' 
+            bookId={currentBookId} 
+            chapter={currentChapter} 
+            autoSelectRange={selectedVerses || undefined}
+          />
         </div>
 
         <div className="hero">

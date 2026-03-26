@@ -1,20 +1,24 @@
 import React from 'react';
-import { useBooks } from '../db/hooks';
+import { useBooks, useBookmarks, useReadingHistory } from '../db/hooks';
 
 interface NavigationProps {
   currentBookId: string;
   currentChapter: number;
   onBookChange: (bookId: string) => void;
   onChapterChange: (chapter: number) => void;
+  onBookmarkNavigate: (bookId: string, chapter: number, verseStart?: number, verseEnd?: number) => void;
 }
 
 const Navigation: React.FC<NavigationProps> = ({ 
   currentBookId, 
   currentChapter, 
   onBookChange, 
-  onChapterChange 
+  onChapterChange,
+  onBookmarkNavigate
 }) => {
   const books = useBooks();
+  const bookmarks = useBookmarks() || [];
+  const history = useReadingHistory();
   
   // For sample, we'll use 50 as a default chapter count if not specified
   const chapters = Array.from({ length: 50 }, (_, i) => i + 1);
@@ -38,9 +42,50 @@ const Navigation: React.FC<NavigationProps> = ({
     padding: '4px'
   };
 
+  const bookmarkListStyle: React.CSSProperties = {
+    marginTop: '20px',
+    borderTop: '1px solid #eee',
+    paddingTop: '10px'
+  };
+
+  const bookmarkItemStyle: React.CSSProperties = {
+    display: 'block',
+    padding: '6px 0',
+    color: '#1976d2',
+    textDecoration: 'none',
+    fontSize: '0.9rem',
+    cursor: 'pointer',
+    borderBottom: '1px solid #f5f5f5'
+  };
+
+  const handleContinueReading = () => {
+    if (history) {
+      onBookChange(history.bookId);
+      onChapterChange(history.chapter);
+    }
+  };
+
   return (
     <div style={containerStyle}>
-      <h3>Navigation</h3>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+        <h3 style={{ margin: 0 }}>Navigation</h3>
+        {history && (history.bookId !== currentBookId || history.chapter !== currentChapter) && (
+          <button 
+            onClick={handleContinueReading}
+            style={{
+              padding: '6px 12px',
+              backgroundColor: '#2196f3',
+              color: 'white',
+              border: 'none',
+              borderRadius: '4px',
+              cursor: 'pointer',
+              fontSize: '0.8rem'
+            }}
+          >
+            Continue Reading: {books?.find(b => b.id === history.bookId)?.name || history.bookId.toUpperCase()} {history.chapter}
+          </button>
+        )}
+      </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
         <label>
           <strong>Select Book:</strong>
@@ -80,6 +125,31 @@ const Navigation: React.FC<NavigationProps> = ({
             ))}
           </div>
         </div>
+
+        {bookmarks.length > 0 && (
+          <div style={bookmarkListStyle}>
+            <strong>Bookmarks:</strong>
+            <div style={{ maxHeight: '200px', overflowY: 'auto', marginTop: '5px' }}>
+              {bookmarks.map(bm => {
+                const bookName = books?.find(b => b.id === bm.bookId)?.name || bm.bookId.toUpperCase();
+                const isRange = bm.verseStart !== undefined && bm.verseEnd !== undefined;
+                const rangeLabel = isRange ? `:${bm.verseStart}–${bm.verseEnd}` : '';
+                
+                return (
+                  <a 
+                    key={bm.id} 
+                    style={bookmarkItemStyle}
+                    onClick={() => {
+                      onBookmarkNavigate(bm.bookId, bm.chapter, bm.verseStart, bm.verseEnd);
+                    }}
+                  >
+                    🔖 {bookName} {bm.chapter}{rangeLabel} ({bm.versionId.toUpperCase()})
+                  </a>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

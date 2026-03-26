@@ -43,7 +43,11 @@ export interface Highlight {
 
 export interface Bookmark {
   id: string;
-  verseId: string;
+  bookId: string;
+  chapter: number;
+  versionId: string;
+  verseStart?: number;
+  verseEnd?: number;
   updatedAt: number;
 }
 
@@ -58,6 +62,14 @@ export interface ReadingPlace {
   updatedAt: number;
 }
 
+export interface ReadingHistory {
+  id: string; // we'll use 'current'
+  versionId: string;
+  bookId: string;
+  chapter: number;
+  updatedAt: number;
+}
+
 const db = new Dexie('BibleAppDB') as Dexie & {
   settings: EntityTable<Setting, 'id'>;
   bible_versions: EntityTable<BibleVersion, 'id'>;
@@ -68,6 +80,7 @@ const db = new Dexie('BibleAppDB') as Dexie & {
   bookmarks: EntityTable<Bookmark, 'id'>;
   sync_meta: EntityTable<SyncMeta, 'id'>;
   reading_places: EntityTable<ReadingPlace, 'id'>;
+  reading_history: EntityTable<ReadingHistory, 'id'>;
 };
 
 // Schema declaration:
@@ -81,9 +94,22 @@ db.version(2).stores({
   bible_verses: 'id, [versionId+bookId+chapter], text',
   notes: 'id, verseId, updatedAt, deviceId',
   highlights: 'id, verseId, updatedAt',
-  bookmarks: 'id, verseId, updatedAt',
+  bookmarks: 'id, [bookId+chapter], verseId, updatedAt',
   sync_meta: 'id, lastSyncTime',
   reading_places: 'id, name, updatedAt'
 });
 
+db.version(3).stores({
+  bookmarks: 'id, [bookId+chapter+versionId], updatedAt'
+});
+
+db.version(4).stores({
+  bookmarks: 'id, [bookId+chapter+versionId], verseStart, verseEnd, updatedAt'
+});
+
+db.version(5).stores({
+  reading_history: 'id, updatedAt'
+});
+
 export { db };
+
