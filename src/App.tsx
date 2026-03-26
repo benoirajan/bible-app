@@ -4,6 +4,7 @@ import { useSettings, useNotes, useVerses } from './db/hooks'
 import { importBibleVersion } from './db/seeder'
 import Reader from './components/Reader'
 import Navigation from './components/Navigation'
+import Search from './components/Search'
 import reactLogo from './assets/react.svg'
 import viteLogo from './assets/vite.svg'
 import heroImg from './assets/hero.png'
@@ -159,6 +160,8 @@ function App() {
           onChapterChange={handleChapterChange}
           onBookmarkNavigate={handleBookmarkNavigate}
         />
+
+        <Search onNavigate={handleBookmarkNavigate} />
 
         <div style={{ marginBottom: '20px', border: '1px solid #4caf50', borderRadius: '8px', background: '#fff' }}>
           <Reader 
