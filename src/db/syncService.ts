@@ -10,6 +10,60 @@ function toSnakeCase(obj: any) {
   return result;
 }
 
+function toCamelCase(obj: any) {
+  const result: any = {};
+  for (const key in obj) {
+    const camelKey = key.replace(/([-_][a-z])/g, group =>
+      group.toUpperCase().replace('-', '').replace('_', '')
+    );
+    result[camelKey] = obj[key];
+  }
+  return result;
+}
+
+export async function pullRemoteChanges() {
+  const tables = ['notes', 'highlights', 'bookmarks'] as const;
+  
+  // Get last sync time
+  const syncMeta = await db.sync_meta.get('last_sync');
+  const lastSyncTime = syncMeta?.lastSyncTime || 0;
+  
+  console.log(`Pulling changes since ${new Date(lastSyncTime).toLocaleString()}...`);
+  
+  for (const tableName of tables) {
+    const { data, error } = await supabase
+      .from(tableName)
+      .select('*')
+      .gt('updated_at', lastSyncTime);
+      
+    if (error) {
+      console.error(`Error pulling ${tableName}:`, error);
+      throw error;
+    }
+    
+    if (data && data.length > 0) {
+      console.log(`Received ${data.length} new/updated records for ${tableName}`);
+      
+      const camelRecords = data.map(record => ({
+        ...toCamelCase(record),
+        syncStatus: 'synced' // Mark as synced locally
+      }));
+      
+      await db[tableName].bulkPut(camelRecords);
+    }
+  }
+  
+  // Update last sync time
+  const currentTime = Date.now();
+  await db.sync_meta.put({ id: 'last_sync', lastSyncTime: currentTime });
+  return currentTime;
+}
+
+export async function syncAll() {
+  await pushLocalChanges();
+  return await pullRemoteChanges();
+}
+
 export async function pushLocalChanges() {
   const tables = ['notes', 'highlights', 'bookmarks'] as const;
   

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from './database';
-import { pushLocalChanges } from './syncService';
+import { syncAll } from './syncService';
 
 export function useSettings() {
   return useLiveQuery(() => db.settings.toArray());
@@ -57,14 +57,17 @@ export function useReadingHistory() {
   return useLiveQuery(() => db.reading_history.get('current'));
 }
 
+export function useSyncMeta() {
+  return useLiveQuery(() => db.sync_meta.get('last_sync'));
+}
+
 export function useSync() {
   const [isSyncing, setIsSyncing] = useState(false);
 
   const startSync = async () => {
     setIsSyncing(true);
     try {
-      await pushLocalChanges();
-      alert('Sync successful!');
+      await syncAll();
     } catch (error) {
       console.error('Sync failed', error);
       alert('Sync failed. Check console for details.');

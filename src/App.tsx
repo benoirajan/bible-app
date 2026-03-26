@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { db } from './db/database'
-import { useSettings, useNotes, useVerses, useSync } from './db/hooks'
+import { useSettings, useNotes, useVerses, useSync, useSyncMeta } from './db/hooks'
 import { importBibleVersion } from './db/seeder'
 import { supabase } from './lib/supabase'
 import Reader from './components/Reader'
@@ -25,6 +25,7 @@ function App() {
   const notes = useNotes();
   const verses = useVerses();
   const { isSyncing, startSync } = useSync();
+  const syncMeta = useSyncMeta();
 
   // Reset selection when changing book/chapter manually
   const handleBookChange = (bookId: string) => {
@@ -120,15 +121,20 @@ function App() {
       </div>
       
       <section id="center">
-        <div style={{ marginBottom: '20px', padding: '15px', border: '1px solid #ccc', borderRadius: '8px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+        <div style={{ marginBottom: '20px', padding: '15px', border: '1px solid #ccc', borderRadius: '8px', display: 'flex', flexDirection: 'column', gap: '10px', alignItems: 'center' }}>
           <h3>Database Operations</h3>
-          <div style={{ display: 'flex', gap: '8px' }}>
+          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
             <button onClick={runImport} disabled={importProgress !== null}>
               {importProgress !== null ? `Importing ${importProgress}%` : 'Import KJV Sample'}
             </button>
             <button onClick={startSync} disabled={isSyncing}>
               {isSyncing ? 'Syncing...' : 'Sync Now'}
             </button>
+            {syncMeta?.lastSyncTime && (
+              <span style={{ fontSize: '0.8rem', color: '#666' }}>
+                Last Synced: {new Date(syncMeta.lastSyncTime).toLocaleString()}
+              </span>
+            )}
             <button onClick={checkCloudConnection}>Check Cloud Connection</button>
           </div>
           {importProgress !== null && (
