@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from './database';
+import { pushLocalChanges } from './syncService';
 
 export function useSettings() {
   return useLiveQuery(() => db.settings.toArray());
@@ -29,7 +31,7 @@ export function useChapterVerses(versionId: string, bookId: string, chapter: num
   return {
     verses: verses || [],
     isLoading: verses === undefined,
-    error: null // Dexie errors are usually handled at a higher level or via try-catch in the query
+    error: null 
   };
 }
 
@@ -53,4 +55,23 @@ export function useBookmarks() {
 
 export function useReadingHistory() {
   return useLiveQuery(() => db.reading_history.get('current'));
+}
+
+export function useSync() {
+  const [isSyncing, setIsSyncing] = useState(false);
+
+  const startSync = async () => {
+    setIsSyncing(true);
+    try {
+      await pushLocalChanges();
+      alert('Sync successful!');
+    } catch (error) {
+      console.error('Sync failed', error);
+      alert('Sync failed. Check console for details.');
+    } finally {
+      setIsSyncing(false);
+    }
+  };
+
+  return { isSyncing, startSync };
 }

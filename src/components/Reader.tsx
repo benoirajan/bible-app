@@ -38,7 +38,8 @@ const Reader: React.FC<ReaderProps> = ({ versionId, bookId, chapter, autoSelectR
         bookId,
         chapter,
         versionId,
-        updatedAt: Date.now()
+        updatedAt: Date.now(),
+        syncStatus: 'changed'
       });
     }
   };
@@ -58,7 +59,8 @@ const Reader: React.FC<ReaderProps> = ({ versionId, bookId, chapter, autoSelectR
       versionId,
       verseStart,
       verseEnd,
-      updatedAt: Date.now()
+      updatedAt: Date.now(),
+      syncStatus: 'changed'
     });
     
     setSelectedVerseIds(new Set());
@@ -127,7 +129,8 @@ const Reader: React.FC<ReaderProps> = ({ versionId, bookId, chapter, autoSelectR
       id: crypto.randomUUID(),
       verseId,
       color,
-      updatedAt: Date.now()
+      updatedAt: Date.now(),
+      syncStatus: 'changed'
     }));
     
     await db.highlights.bulkPut(newHighlights);

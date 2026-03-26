@@ -27,7 +27,8 @@ const NoteModal: React.FC<NoteModalProps> = ({ verseId, onClose }) => {
     if (existingNote) {
       await db.notes.update(existingNote.id, {
         content,
-        updatedAt: Date.now()
+        updatedAt: Date.now(),
+        syncStatus: 'changed'
       });
     } else {
       await db.notes.add({
@@ -35,7 +36,8 @@ const NoteModal: React.FC<NoteModalProps> = ({ verseId, onClose }) => {
         verseId,
         content,
         updatedAt: Date.now(),
-        deviceId: 'local-dev'
+        deviceId: 'local-dev',
+        syncStatus: 'changed'
       });
     }
     onClose();

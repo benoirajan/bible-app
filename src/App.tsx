@@ -1,8 +1,7 @@
 import { useState, useEffect } from 'react'
 import { db } from './db/database'
-import { useSettings, useNotes, useVerses } from './db/hooks'
+import { useSettings, useNotes, useVerses, useSync } from './db/hooks'
 import { importBibleVersion } from './db/seeder'
-import { mockSyncApi } from './api/sync'
 import { supabase } from './lib/supabase'
 import Reader from './components/Reader'
 import Navigation from './components/Navigation'
@@ -17,7 +16,6 @@ function App() {
   const [isOnline, setIsOnline] = useState(navigator.onLine)
   const [noteContent, setNoteContent] = useState('')
   const [importProgress, setImportProgress] = useState<number | null>(null)
-  const [isSyncing, setIsSyncing] = useState(false)
   
   const [currentBookId, setCurrentBookId] = useState('gen');
   const [currentChapter, setCurrentChapter] = useState(1);
@@ -26,6 +24,7 @@ function App() {
   const settings = useSettings();
   const notes = useNotes();
   const verses = useVerses();
+  const { isSyncing, startSync } = useSync();
 
   // Reset selection when changing book/chapter manually
   const handleBookChange = (bookId: string) => {
@@ -76,7 +75,8 @@ function App() {
       verseId: 'test-1',
       updatedAt: Date.now(),
       deviceId: 'local',
-      content: noteContent
+      content: noteContent,
+      syncStatus: 'changed'
     });
     setNoteContent('');
   };
@@ -93,30 +93,6 @@ function App() {
     } catch (err) {
       console.error('Import failed', err);
       setImportProgress(null);
-    }
-  };
-
-  const handleSync = async () => {
-    setIsSyncing(true);
-    try {
-      const localNotes = await db.notes.toArray();
-      const localHighlights = await db.highlights.toArray();
-      const localBookmarks = await db.bookmarks.toArray();
-
-      const result = await mockSyncApi({
-        notes: localNotes,
-        highlights: localHighlights,
-        bookmarks: localBookmarks
-      });
-
-      if (result.success) {
-        alert('Sync successful! Server time: ' + new Date(result.serverTime).toLocaleString());
-      }
-    } catch (error) {
-      console.error('Sync failed', error);
-      alert('Sync failed');
-    } finally {
-      setIsSyncing(false);
     }
   };
 
@@ -150,7 +126,7 @@ function App() {
             <button onClick={runImport} disabled={importProgress !== null}>
               {importProgress !== null ? `Importing ${importProgress}%` : 'Import KJV Sample'}
             </button>
-            <button onClick={handleSync} disabled={isSyncing}>
+            <button onClick={startSync} disabled={isSyncing}>
               {isSyncing ? 'Syncing...' : 'Sync Now'}
             </button>
             <button onClick={checkCloudConnection}>Check Cloud Connection</button>
