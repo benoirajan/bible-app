@@ -25,6 +25,7 @@ export interface BibleVerse {
   verse: number;
   text: string;
 }
+
 export interface Note {
   id: string;
   verseId: string;
@@ -52,14 +53,6 @@ export interface Bookmark {
   updatedAt: number;
   syncStatus?: 'synced' | 'changed';
 }
-
-db.version(6).stores({
-  notes: 'id, verseId, updatedAt, deviceId, syncStatus',
-  highlights: 'id, verseId, updatedAt, syncStatus',
-  bookmarks: 'id, [bookId+chapter+versionId], verseStart, verseEnd, updatedAt, syncStatus'
-});
-
-export { db };
 
 export interface SyncMeta {
   id: string;
@@ -121,5 +114,10 @@ db.version(5).stores({
   reading_history: 'id, updatedAt'
 });
 
-export { db };
+db.version(6).stores({
+  notes: 'id, verseId, updatedAt, deviceId, syncStatus',
+  highlights: 'id, verseId, updatedAt, syncStatus',
+  bookmarks: 'id, [bookId+chapter+versionId], verseStart, verseEnd, updatedAt, syncStatus'
+});
 
+export { db };
