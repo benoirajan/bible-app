@@ -25,13 +25,13 @@ export interface BibleVerse {
   verse: number;
   text: string;
 }
-
 export interface Note {
   id: string;
   verseId: string;
   updatedAt: number;
   deviceId: string;
   content: string;
+  syncStatus?: 'synced' | 'changed';
 }
 
 export interface Highlight {
@@ -39,6 +39,7 @@ export interface Highlight {
   verseId: string;
   updatedAt: number;
   color: string;
+  syncStatus?: 'synced' | 'changed';
 }
 
 export interface Bookmark {
@@ -49,7 +50,16 @@ export interface Bookmark {
   verseStart?: number;
   verseEnd?: number;
   updatedAt: number;
+  syncStatus?: 'synced' | 'changed';
 }
+
+db.version(6).stores({
+  notes: 'id, verseId, updatedAt, deviceId, syncStatus',
+  highlights: 'id, verseId, updatedAt, syncStatus',
+  bookmarks: 'id, [bookId+chapter+versionId], verseStart, verseEnd, updatedAt, syncStatus'
+});
+
+export { db };
 
 export interface SyncMeta {
   id: string;

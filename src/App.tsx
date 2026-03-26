@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { db } from './db/database'
 import { useSettings, useNotes, useVerses } from './db/hooks'
 import { importBibleVersion } from './db/seeder'
+import { mockSyncApi } from './api/sync'
 import Reader from './components/Reader'
 import Navigation from './components/Navigation'
 import Search from './components/Search'
@@ -15,6 +16,7 @@ function App() {
   const [isOnline, setIsOnline] = useState(navigator.onLine)
   const [noteContent, setNoteContent] = useState('')
   const [importProgress, setImportProgress] = useState<number | null>(null)
+  const [isSyncing, setIsSyncing] = useState(false)
   
   const [currentBookId, setCurrentBookId] = useState('gen');
   const [currentChapter, setCurrentChapter] = useState(1);
@@ -93,6 +95,30 @@ function App() {
     }
   };
 
+  const handleSync = async () => {
+    setIsSyncing(true);
+    try {
+      const localNotes = await db.notes.toArray();
+      const localHighlights = await db.highlights.toArray();
+      const localBookmarks = await db.bookmarks.toArray();
+
+      const result = await mockSyncApi({
+        notes: localNotes,
+        highlights: localHighlights,
+        bookmarks: localBookmarks
+      });
+
+      if (result.success) {
+        alert('Sync successful! Server time: ' + new Date(result.serverTime).toLocaleString());
+      }
+    } catch (error) {
+      console.error('Sync failed', error);
+      alert('Sync failed');
+    } finally {
+      setIsSyncing(false);
+    }
+  };
+
   const setupComplete = settings?.find(s => s.id === 'init')?.value === true;
 
   return (
@@ -109,6 +135,9 @@ function App() {
           <div style={{ display: 'flex', gap: '8px' }}>
             <button onClick={runImport} disabled={importProgress !== null}>
               {importProgress !== null ? `Importing ${importProgress}%` : 'Import KJV Sample'}
+            </button>
+            <button onClick={handleSync} disabled={isSyncing}>
+              {isSyncing ? 'Syncing...' : 'Sync Now'}
             </button>
           </div>
           {importProgress !== null && (
