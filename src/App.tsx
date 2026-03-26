@@ -3,6 +3,7 @@ import { db } from './db/database'
 import { useSettings, useNotes, useVerses } from './db/hooks'
 import { importBibleVersion } from './db/seeder'
 import { mockSyncApi } from './api/sync'
+import { supabase } from './lib/supabase'
 import Reader from './components/Reader'
 import Navigation from './components/Navigation'
 import Search from './components/Search'
@@ -119,6 +120,19 @@ function App() {
     }
   };
 
+  const checkCloudConnection = async () => {
+    try {
+      // Simple count query to check connection
+      const { count, error } = await supabase.from('notes').select('*', { count: 'exact', head: true });
+      if (error) throw error;
+      console.log('Connection Successful');
+      alert('Cloud Connection Successful! Count: ' + (count || 0));
+    } catch (error) {
+      console.error('Cloud Connection Failed', error);
+      alert('Cloud Connection Failed. Check console for details.');
+    }
+  };
+
   const setupComplete = settings?.find(s => s.id === 'init')?.value === true;
 
   return (
@@ -139,6 +153,7 @@ function App() {
             <button onClick={handleSync} disabled={isSyncing}>
               {isSyncing ? 'Syncing...' : 'Sync Now'}
             </button>
+            <button onClick={checkCloudConnection}>Check Cloud Connection</button>
           </div>
           {importProgress !== null && (
             <div style={{ width: '100%', height: '8px', background: '#eee', borderRadius: '4px', overflow: 'hidden' }}>
