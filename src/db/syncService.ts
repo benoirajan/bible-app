@@ -1,6 +1,15 @@
 import { db } from './database';
 import { supabase } from '../lib/supabase';
 
+function toSnakeCase(obj: any) {
+  const result: any = {};
+  for (const key in obj) {
+    const snakeKey = key.replace(/[A-Z]/g, letter => `_${letter.toLowerCase()}`);
+    result[snakeKey] = obj[key];
+  }
+  return result;
+}
+
 export async function pushLocalChanges() {
   const tables = ['notes', 'highlights', 'bookmarks'] as const;
   
@@ -17,12 +26,10 @@ export async function pushLocalChanges() {
     
     console.log(`Pushing ${changedRecords.length} changes for ${tableName}...`);
     
-    // Remove the syncStatus field before pushing to Supabase 
-    // to avoid schema mismatch if Supabase doesn't have this field
-    // or to simply keep Supabase records clean
+    // Remove the syncStatus field and map to snake_case for Supabase
     const pushRecords = changedRecords.map(record => {
       const { syncStatus, ...rest } = record as any;
-      return rest;
+      return toSnakeCase(rest);
     });
     
     const { error } = await supabase
