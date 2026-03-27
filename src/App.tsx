@@ -7,13 +7,9 @@ import { SettingsProvider } from './context/SettingsContext'
 import Reader from './components/Reader'
 import Navigation from './components/Navigation'
 import Search from './components/Search'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import heroImg from './assets/hero.png'
 import './App.css'
 
 function App() {
-  const [count, setCount] = useState(0)
   const [isOnline, setIsOnline] = useState(navigator.onLine)
   const [noteContent, setNoteContent] = useState('')
   const [importProgress, setImportProgress] = useState<number | null>(null)
@@ -121,188 +117,99 @@ function App() {
         <div style={{ fontSize: '0.8rem', opacity: 0.9 }}>Setup: {setupComplete ? 'Complete' : 'Initializing...'}</div>
       </div>
       
-      <section id="center">
-        <div style={{ marginBottom: '20px', padding: '15px', border: '1px solid #ccc', borderRadius: '8px', display: 'flex', flexDirection: 'column', gap: '10px', alignItems: 'center' }}>
-          <h3>Database Operations</h3>
-          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-            <button onClick={runImport} disabled={importProgress !== null}>
-              {importProgress !== null ? `Importing ${importProgress}%` : 'Import KJV Sample'}
-            </button>
-            <button onClick={startSync} disabled={isSyncing}>
-              {isSyncing ? 'Syncing...' : 'Sync Now'}
-            </button>
-            {syncMeta?.lastSyncTime && (
-              <span style={{ fontSize: '0.8rem', color: '#666' }}>
-                Last Synced: {new Date(syncMeta.lastSyncTime).toLocaleString()}
-              </span>
-            )}
-            <button onClick={checkCloudConnection}>Check Cloud Connection</button>
-          </div>
-          {importProgress !== null && (
-            <div style={{ width: '100%', height: '8px', background: '#eee', borderRadius: '4px', overflow: 'hidden' }}>
-              <div style={{ width: `${importProgress}%`, height: '100%', background: '#2196f3', transition: 'width 0.2s' }}></div>
-            </div>
-          )}
-        </div>
+      <main style={{ maxWidth: '1200px', margin: '0 auto', padding: '20px' }}>
+        <header style={{ textAlign: 'center', marginBottom: '40px' }}>
+          <h1 style={{ fontSize: '2.5rem', color: '#2c3e50', marginBottom: '10px' }}>Bible Study App</h1>
+          <p style={{ color: '#7f8c8d' }}>Deepen your study with notes, highlights, and bookmarks.</p>
+        </header>
 
-        <div style={{ marginBottom: '20px', padding: '15px', border: '1px solid #ccc', borderRadius: '8px' }}>
-          <h3>Personal Notes</h3>
-          <div style={{ display: 'flex', gap: '8px', marginBottom: '10px' }}>
-            <input 
-              type="text" 
-              value={noteContent} 
-              onChange={(e) => setNoteContent(e.target.value)}
-              placeholder="Add a note..."
-              style={{ flex: 1, padding: '8px' }}
+        <div style={{ display: 'grid', gridTemplateColumns: '300px 1fr', gap: '30px', alignItems: 'start' }}>
+          <aside>
+            <Navigation 
+              currentBookId={currentBookId} 
+              currentChapter={currentChapter} 
+              onBookChange={handleBookChange} 
+              onChapterChange={handleChapterChange}
+              onBookmarkNavigate={handleBookmarkNavigate}
             />
-            <button onClick={saveNote}>Save Note</button>
-          </div>
-          <ul style={{ listStyle: 'none', padding: 0, textAlign: 'left', maxHeight: '150px', overflowY: 'auto' }}>
-            {notes?.map(note => (
-              <li key={note.id} style={{ padding: '8px', borderBottom: '1px solid #eee' }}>
-                <small style={{ color: '#666' }}>{new Date(note.updatedAt).toLocaleString()}</small>
-                <div>{note.content}</div>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        {verses && verses.length > 0 && (
-          <div style={{ marginBottom: '20px', padding: '15px', border: '1px solid #ccc', borderRadius: '8px', textAlign: 'left' }}>
-            <h3>Imported Bible Verses</h3>
-            <div style={{ maxHeight: '200px', overflowY: 'auto' }}>
-              {verses.map(v => (
-                <div key={v.id} style={{ marginBottom: '8px' }}>
-                  <strong>{v.bookId.toUpperCase()} {v.chapter}:{v.verse}</strong> {v.text}
-                </div>
-              ))}
+            
+            <div style={{ marginBottom: '20px', padding: '15px', border: '1px solid #ccc', borderRadius: '8px' }}>
+              <h3>Cloud Sync</h3>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                <button 
+                  onClick={startSync} 
+                  disabled={isSyncing}
+                  style={{ width: '100%', padding: '10px', backgroundColor: '#3498db', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
+                >
+                  {isSyncing ? 'Syncing...' : 'Sync Now'}
+                </button>
+                {syncMeta?.lastSyncTime && (
+                  <div style={{ fontSize: '0.75rem', color: '#666', textAlign: 'center' }}>
+                    Last: {new Date(syncMeta.lastSyncTime).toLocaleString()}
+                  </div>
+                )}
+                <button 
+                  onClick={checkCloudConnection}
+                  style={{ width: '100%', padding: '6px', background: 'none', border: '1px solid #ccc', borderRadius: '4px', cursor: 'pointer', fontSize: '0.8rem' }}
+                >
+                  Check Connection
+                </button>
+              </div>
             </div>
-          </div>
-        )}
 
-        <Navigation 
-          currentBookId={currentBookId} 
-          currentChapter={currentChapter} 
-          onBookChange={handleBookChange} 
-          onChapterChange={handleChapterChange}
-          onBookmarkNavigate={handleBookmarkNavigate}
-        />
+            <div style={{ marginBottom: '20px', padding: '15px', border: '1px solid #ccc', borderRadius: '8px' }}>
+              <h3>Settings & Data</h3>
+              <button 
+                onClick={runImport} 
+                disabled={importProgress !== null}
+                style={{ width: '100%', padding: '8px', marginBottom: '8px' }}
+              >
+                {importProgress !== null ? `Importing ${importProgress}%` : 'Import KJV Sample'}
+              </button>
+              {importProgress !== null && (
+                <div style={{ width: '100%', height: '4px', background: '#eee', borderRadius: '2px', overflow: 'hidden' }}>
+                  <div style={{ width: `${importProgress}%`, height: '100%', background: '#2196f3' }}></div>
+                </div>
+              )}
+            </div>
+          </aside>
 
-        <Search onNavigate={handleBookmarkNavigate} />
+          <section>
+            <Search onNavigate={handleBookmarkNavigate} />
 
-        <div style={{ marginBottom: '20px', border: '1px solid #4caf50', borderRadius: '8px', background: '#fff' }}>
-          <Reader 
-            versionId='kjv' 
-            bookId={currentBookId} 
-            chapter={currentChapter} 
-            autoSelectRange={selectedVerses || undefined}
-          />
+            <div style={{ marginBottom: '30px', border: '1px solid #4caf50', borderRadius: '12px', background: '#fff', boxShadow: '0 2px 10px rgba(0,0,0,0.05)', overflow: 'hidden' }}>
+              <Reader 
+                versionId='kjv' 
+                bookId={currentBookId} 
+                chapter={currentChapter} 
+                autoSelectRange={selectedVerses || undefined}
+              />
+            </div>
+
+            <div style={{ marginBottom: '20px', padding: '20px', border: '1px solid #ccc', borderRadius: '8px', background: '#f9f9f9' }}>
+              <h3>Quick Note</h3>
+              <div style={{ display: 'flex', gap: '8px', marginBottom: '15px' }}>
+                <input 
+                  type="text" 
+                  value={noteContent} 
+                  onChange={(e) => setNoteContent(e.target.value)}
+                  placeholder="Add a quick thought..."
+                  style={{ flex: 1, padding: '10px', borderRadius: '4px', border: '1px solid #ddd' }}
+                />
+                <button onClick={saveNote} style={{ padding: '10px 20px', backgroundColor: '#27ae60', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>Save</button>
+              </div>
+              <ul style={{ listStyle: 'none', padding: 0, margin: 0, maxHeight: '200px', overflowY: 'auto' }}>
+                {notes?.slice().reverse().map(note => (
+                  <li key={note.id} style={{ padding: '10px', borderBottom: '1px solid #eee', fontSize: '0.9rem' }}>
+                    <small style={{ color: '#95a5a6' }}>{new Date(note.updatedAt).toLocaleString()}</small>
+                    <div style={{ marginTop: '4px' }}>{note.content}</div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </section>
         </div>
-
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
+      </main>
     </SettingsProvider>
   )
 }
