@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useChapterVerses, useChapterHighlights, useChapterNotes } from '../db/hooks';
 import { db } from '../db/database';
 import NoteModal from './NoteModal';
-import { useSettingsContext, Theme } from '../context/SettingsContext';
+import { useSettingsContext, type Theme } from '../context/SettingsContext';
 
 interface ReaderProps {
   versionId: string;
