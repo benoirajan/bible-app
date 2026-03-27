@@ -3,6 +3,7 @@ import { db } from './db/database'
 import { useSettings, useNotes, useVerses, useSync, useSyncMeta } from './db/hooks'
 import { importBibleVersion } from './db/seeder'
 import { supabase } from './lib/supabase'
+import { SettingsProvider } from './context/SettingsContext'
 import Reader from './components/Reader'
 import Navigation from './components/Navigation'
 import Search from './components/Search'
@@ -113,7 +114,7 @@ function App() {
   const setupComplete = settings?.find(s => s.id === 'init')?.value === true;
 
   return (
-    <>
+    <SettingsProvider>
       <div style={{ position: 'fixed', top: 10, right: 10, padding: '5px 10px', borderRadius: '5px', backgroundColor: isOnline ? '#4caf50' : '#f44336', color: 'white', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px', zIndex: 1000 }}>
         <div>Status: {isOnline ? 'Online' : 'Offline'}</div>
         <div style={{ fontSize: '0.8rem', opacity: 0.9 }}>DB Version: {db.verno}</div>
@@ -302,7 +303,7 @@ function App() {
 
       <div className="ticks"></div>
       <section id="spacer"></section>
-    </>
+    </SettingsProvider>
   )
 }
 

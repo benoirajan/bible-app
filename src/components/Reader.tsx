@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useChapterVerses, useChapterHighlights, useChapterNotes } from '../db/hooks';
 import { db } from '../db/database';
 import NoteModal from './NoteModal';
+import { useSettingsContext, Theme } from '../context/SettingsContext';
 
 interface ReaderProps {
   versionId: string;
@@ -12,6 +13,8 @@ interface ReaderProps {
 }
 
 const Reader: React.FC<ReaderProps> = ({ versionId, bookId, chapter, autoSelectRange }) => {
+  const { theme, fontSize, lineSpacing, setTheme, setFontSize } = useSettingsContext();
+  const [showSettings, setShowSettings] = useState(false);
   const [isParagraphMode, setIsParagraphMode] = useState(true);
   const [selectedVerseIds, setSelectedVerseIds] = useState<Set<string>>(new Set());
   const [editingNoteVerseId, setEditingNoteVerseId] = useState<string | null>(null);
@@ -99,16 +102,20 @@ const Reader: React.FC<ReaderProps> = ({ versionId, bookId, chapter, autoSelectR
     maxWidth: '65ch',
     margin: '0 auto',
     padding: '20px',
-    lineHeight: '1.6',
+    lineHeight: lineSpacing,
+    fontSize: `${fontSize}px`,
     fontFamily: 'Georgia, serif',
     textAlign: 'left',
-    color: '#333',
-    position: 'relative'
+    color: theme === 'dark' ? '#e0e0e0' : (theme === 'sepia' ? '#5b4636' : '#333'),
+    backgroundColor: theme === 'dark' ? '#1a1a1a' : (theme === 'sepia' ? '#f4ecd8' : '#ffffff'),
+    position: 'relative',
+    minHeight: '100vh',
+    transition: 'background-color 0.3s, color 0.3s'
   };
 
   const verseNumberStyle: React.CSSProperties = {
     fontSize: '0.7em',
-    color: '#4caf50',
+    color: theme === 'dark' ? '#4caf50' : '#4caf50',
     fontWeight: 'bold',
     marginRight: '4px',
     verticalAlign: 'super'
@@ -157,7 +164,8 @@ const Reader: React.FC<ReaderProps> = ({ versionId, bookId, chapter, autoSelectR
       cursor: 'pointer',
       padding: '2px 4px',
       borderRadius: '4px',
-      transition: 'background-color 0.2s'
+      transition: 'background-color 0.2s',
+      color: (isSelected || highlightColor) ? '#333' : 'inherit'
     };
   };
 
@@ -179,27 +187,105 @@ const Reader: React.FC<ReaderProps> = ({ versionId, bookId, chapter, autoSelectR
         />
       )}
 
+      {showSettings && (
+        <div style={{
+          position: 'absolute',
+          top: '60px',
+          right: '20px',
+          background: theme === 'dark' ? '#333' : '#fff',
+          border: `1px solid ${theme === 'dark' ? '#444' : '#ddd'}`,
+          borderRadius: '8px',
+          padding: '16px',
+          boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+          zIndex: 1002,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '12px',
+          minWidth: '200px'
+        }}>
+          <div>
+            <div style={{ fontSize: '0.8rem', marginBottom: '8px', color: theme === 'dark' ? '#aaa' : '#666' }}>THEME</div>
+            <div style={{ display: 'flex', gap: '8px' }}>
+              {(['light', 'dark', 'sepia'] as Theme[]).map(t => (
+                <button
+                  key={t}
+                  onClick={() => setTheme(t)}
+                  style={{
+                    flex: 1,
+                    padding: '6px',
+                    borderRadius: '4px',
+                    border: theme === t ? '2px solid #2196f3' : '1px solid #ccc',
+                    background: t === 'dark' ? '#1a1a1a' : (t === 'sepia' ? '#f4ecd8' : '#fff'),
+                    color: t === 'dark' ? '#fff' : (t === 'sepia' ? '#5b4636' : '#000'),
+                    cursor: 'pointer',
+                    textTransform: 'capitalize'
+                  }}
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <div style={{ fontSize: '0.8rem', marginBottom: '8px', color: theme === 'dark' ? '#aaa' : '#666' }}>FONT SIZE</div>
+            <div style={{ display: 'flex', gap: '8px', alignItems: 'center', justifyContent: 'space-between' }}>
+              <button onClick={() => setFontSize(fontSize - 1)} style={{ padding: '4px 12px' }}>A-</button>
+              <span style={{ color: theme === 'dark' ? '#fff' : '#000' }}>{fontSize}px</span>
+              <button onClick={() => setFontSize(fontSize + 1)} style={{ padding: '4px 12px' }}>A+</button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div style={{ marginBottom: '20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
           <h2 style={{ margin: 0 }}>{bookId.toUpperCase()} {chapter}</h2>
-          <button 
-            onClick={toggleBookmark}
-            style={{ 
-              background: 'none', 
-              border: 'none', 
-              fontSize: '1.5rem', 
-              cursor: 'pointer',
-              color: isBookmarked ? '#fbc02d' : '#ccc',
-              padding: 0,
-              display: 'flex',
-              alignItems: 'center'
-            }}
-            title={isBookmarked ? 'Remove Bookmark' : 'Add Bookmark'}
-          >
-            {isBookmarked ? '🔖' : '📑'}
-          </button>
+          <div style={{ display: 'flex', gap: '4px' }}>
+            <button 
+              onClick={toggleBookmark}
+              style={{ 
+                background: 'none', 
+                border: 'none', 
+                fontSize: '1.5rem', 
+                cursor: 'pointer',
+                color: isBookmarked ? '#fbc02d' : '#ccc',
+                padding: 0,
+                display: 'flex',
+                alignItems: 'center'
+              }}
+              title={isBookmarked ? 'Remove Bookmark' : 'Add Bookmark'}
+            >
+              {isBookmarked ? '🔖' : '📑'}
+            </button>
+            <button 
+              onClick={() => setShowSettings(!showSettings)}
+              style={{ 
+                background: 'none', 
+                border: 'none', 
+                fontSize: '1.5rem', 
+                cursor: 'pointer',
+                color: '#ccc',
+                padding: 0,
+                display: 'flex',
+                alignItems: 'center'
+              }}
+              title="Settings"
+            >
+              ⚙️
+            </button>
+          </div>
         </div>
-        <button onClick={() => setIsParagraphMode(!isParagraphMode)}>
+        <button 
+          onClick={() => setIsParagraphMode(!isParagraphMode)}
+          style={{
+            background: theme === 'dark' ? '#333' : '#eee',
+            color: theme === 'dark' ? '#fff' : '#000',
+            border: `1px solid ${theme === 'dark' ? '#444' : '#ccc'}`,
+            padding: '4px 8px',
+            borderRadius: '4px',
+            cursor: 'pointer'
+          }}
+        >
           Switch to {isParagraphMode ? 'Verse-per-line' : 'Paragraph'}
         </button>
       </div>
