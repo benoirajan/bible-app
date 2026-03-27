@@ -23,12 +23,10 @@ function toCamelCase(obj: any) {
 
 export async function pullRemoteChanges() {
   const tables = ['notes', 'highlights', 'bookmarks'] as const;
+  const stats = { pulled: 0, ignored: 0 };
   
-  // Get last sync time
   const syncMeta = await db.sync_meta.get('last_sync');
   const lastSyncTime = syncMeta?.lastSyncTime || 0;
-  
-  console.log(`Pulling changes since ${new Date(lastSyncTime).toLocaleString()}...`);
   
   for (const tableName of tables) {
     const { data, error } = await supabase
@@ -42,35 +40,44 @@ export async function pullRemoteChanges() {
     }
     
     if (data && data.length > 0) {
-      console.log(`Received ${data.length} new/updated records for ${tableName}`);
-      
-      const camelRecords = data.map(record => ({
-        ...toCamelCase(record),
-        syncStatus: 'synced' // Mark as synced locally
-      }));
-      
-      await db[tableName].bulkPut(camelRecords);
+      for (const remoteRecord of data) {
+        const remote = toCamelCase(remoteRecord);
+        const local = await (db[tableName] as any).get(remote.id);
+        
+        let shouldUpdate = true;
+        
+        if (local && local.syncStatus === 'changed') {
+          // Conflict resolution: last writer wins
+          if (remote.updatedAt > local.updatedAt) {
+            shouldUpdate = true;
+          } else {
+            shouldUpdate = false;
+            stats.ignored++;
+          }
+        }
+        
+        if (shouldUpdate) {
+          await (db[tableName] as any).put({
+            ...remote,
+            syncStatus: 'synced'
+          });
+          stats.pulled++;
+        }
+      }
     }
   }
   
-  // Update last sync time
   const currentTime = Date.now();
   await db.sync_meta.put({ id: 'last_sync', lastSyncTime: currentTime });
-  return currentTime;
-}
-
-export async function syncAll() {
-  await pushLocalChanges();
-  return await pullRemoteChanges();
+  return { stats, currentTime };
 }
 
 export async function pushLocalChanges() {
   const tables = ['notes', 'highlights', 'bookmarks'] as const;
+  let pushedCount = 0;
   
   for (const tableName of tables) {
     const table = db[tableName];
-    
-    // Get all records that have changed locally
     const changedRecords = await table
       .where('syncStatus')
       .equals('changed')
@@ -78,9 +85,6 @@ export async function pushLocalChanges() {
       
     if (changedRecords.length === 0) continue;
     
-    console.log(`Pushing ${changedRecords.length} changes for ${tableName}...`);
-    
-    // Remove the syncStatus field and map to snake_case for Supabase
     const pushRecords = changedRecords.map(record => {
       const { syncStatus, ...rest } = record as any;
       return toSnakeCase(rest);
@@ -95,13 +99,26 @@ export async function pushLocalChanges() {
       throw error;
     }
     
-    // Update local records to 'synced'
     const ids = changedRecords.map(r => r.id);
     await table.bulkUpdate(ids.map(id => ({
       key: id,
       changes: { syncStatus: 'synced' }
     })));
     
-    console.log(`Successfully synced ${tableName}`);
+    pushedCount += changedRecords.length;
   }
+  return pushedCount;
+}
+
+export async function syncAll() {
+  const pushed = await pushLocalChanges();
+  const { stats, currentTime } = await pullRemoteChanges();
+  
+  console.group('Sync Results');
+  console.log(`Pushed: ${pushed} records`);
+  console.log(`Pulled: ${stats.pulled} records`);
+  console.log(`Ignored (Conflict): ${stats.ignored} records`);
+  console.groupEnd();
+  
+  return currentTime;
 }
