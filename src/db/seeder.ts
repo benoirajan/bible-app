@@ -19,19 +19,19 @@ export async function importBibleVersion(
       language: language
     });
 
-    // 3. Extract and Upsert Book metadata (unique books in this import)
+    // 3. Extract and Upsert Book metadata
     const uniqueBooks = Array.from(new Set(verses.map(v => v.bookId)));
-    for (const bookId of uniqueBooks) {
-      // For a real app, we'd have a full list of names. For sample, we use the ID as name.
+    for (let i = 0; i < uniqueBooks.length; i++) {
+      const bookId = uniqueBooks[i];
       await db.bible_books.put({
         id: bookId,
         name: bookId.toUpperCase(),
-        order: 1 // Default order for sample
+        order: i + 1
       });
     }
 
-    // 4. Bulk Add Verses in chunks to simulate/show progress
-    const chunkSize = 100;
+    // 4. Bulk Add Verses in chunks
+    const chunkSize = 5000;
     for (let i = 0; i < verses.length; i += chunkSize) {
       const chunk = verses.slice(i, i + chunkSize);
       await db.bible_verses.bulkAdd(chunk);
@@ -40,4 +40,34 @@ export async function importBibleVersion(
       }
     }
   });
+}
+
+export async function importFullBible(
+  versionId: string,
+  versionName: string,
+  language: string,
+  jsonData: any,
+  onProgress?: (percentage: number) => void
+) {
+  const verses: BibleVerse[] = [];
+  
+  // Transform scrollmapper format to our flat format
+  for (const book of jsonData.books) {
+    const bookId = book.name.toLowerCase().substring(0, 3);
+    for (const chapter of book.chapters) {
+      for (const verse of chapter.verses) {
+        verses.push({
+          id: `${versionId}-${bookId}-${chapter.chapter}-${verse.verse}`,
+          versionId,
+          bookId,
+          chapter: chapter.chapter,
+          verse: verse.verse,
+          text: verse.text,
+          syncStatus: 'synced'
+        });
+      }
+    }
+  }
+
+  return await importBibleVersion(versionId, versionName, language, verses, onProgress);
 }

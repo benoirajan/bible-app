@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { db } from './db/database'
 import { useSettings, useNotes, useVerses, useSync, useSyncMeta } from './db/hooks'
-import { importBibleVersion } from './db/seeder'
+import { importBibleVersion, importFullBible } from './db/seeder'
 import { supabase } from './lib/supabase'
 import { SettingsProvider } from './context/SettingsContext'
 import Reader from './components/Reader'
@@ -13,6 +13,7 @@ function App() {
   const [isOnline, setIsOnline] = useState(navigator.onLine)
   const [noteContent, setNoteContent] = useState('')
   const [importProgress, setImportProgress] = useState<number | null>(null)
+  const [fullImportProgress, setFullImportProgress] = useState<number | null>(null)
   
   const [currentBookId, setCurrentBookId] = useState('gen');
   const [currentChapter, setCurrentChapter] = useState(1);
@@ -94,6 +95,21 @@ function App() {
     }
   };
 
+  const runFullImport = async () => {
+    setFullImportProgress(0);
+    try {
+      const response = await fetch('/data/kjv_full.json');
+      const data = await response.json();
+      await importFullBible('kjv', 'King James Version', 'en', data, (progress) => {
+        setFullImportProgress(progress);
+      });
+      setTimeout(() => setFullImportProgress(null), 2000);
+    } catch (err) {
+      console.error('Full import failed', err);
+      setFullImportProgress(null);
+    }
+  };
+
   const checkCloudConnection = async () => {
     try {
       // Simple count query to check connection
@@ -167,8 +183,20 @@ function App() {
                 {importProgress !== null ? `Importing ${importProgress}%` : 'Import KJV Sample'}
               </button>
               {importProgress !== null && (
-                <div style={{ width: '100%', height: '4px', background: '#eee', borderRadius: '2px', overflow: 'hidden' }}>
+                <div style={{ width: '100%', height: '4px', background: '#eee', borderRadius: '2px', overflow: 'hidden', marginBottom: '8px' }}>
                   <div style={{ width: `${importProgress}%`, height: '100%', background: '#2196f3' }}></div>
+                </div>
+              )}
+              <button 
+                onClick={runFullImport} 
+                disabled={fullImportProgress !== null}
+                style={{ width: '100%', padding: '8px', marginBottom: '8px', backgroundColor: '#27ae60', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
+              >
+                {fullImportProgress !== null ? `Importing Full Bible ${fullImportProgress}%` : 'Download Full Bible (KJV)'}
+              </button>
+              {fullImportProgress !== null && (
+                <div style={{ width: '100%', height: '4px', background: '#eee', borderRadius: '2px', overflow: 'hidden', marginBottom: '8px' }}>
+                  <div style={{ width: `${fullImportProgress}%`, height: '100%', background: '#2ecc71' }}></div>
                 </div>
               )}
             </div>
