@@ -1,5 +1,6 @@
 import React from 'react';
 import { useBooks, useBookmarks, useReadingHistory } from '../db/hooks';
+import { db } from '../db/database';
 
 interface NavigationProps {
   currentBookId: string;
@@ -136,15 +137,30 @@ const Navigation: React.FC<NavigationProps> = ({
                 const rangeLabel = isRange ? `:${bm.verseStart}–${bm.verseEnd}` : '';
                 
                 return (
-                  <a 
-                    key={bm.id} 
-                    style={bookmarkItemStyle}
-                    onClick={() => {
-                      onBookmarkNavigate(bm.bookId, bm.chapter, bm.verseStart, bm.verseEnd);
-                    }}
-                  >
-                    🔖 {bookName} {bm.chapter}{rangeLabel} ({bm.versionId.toUpperCase()})
-                  </a>
+                  <div key={bm.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #f5f5f5' }}>
+                    <a 
+                      style={{ ...bookmarkItemStyle, borderBottom: 'none', flex: 1 }}
+                      onClick={() => {
+                        onBookmarkNavigate(bm.bookId, bm.chapter, bm.verseStart, bm.verseEnd);
+                      }}
+                    >
+                      🔖 {bookName} {bm.chapter}{rangeLabel} ({bm.versionId.toUpperCase()})
+                    </a>
+                    <button 
+                      onClick={async () => await db.bookmarks.delete(bm.id)}
+                      style={{ 
+                        background: 'none', 
+                        border: 'none', 
+                        color: '#f44336', 
+                        cursor: 'pointer',
+                        padding: '4px',
+                        fontSize: '1rem'
+                      }}
+                      title="Delete Bookmark"
+                    >
+                      ×
+                    </button>
+                  </div>
                 );
               })}
             </div>

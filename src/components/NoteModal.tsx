@@ -9,12 +9,14 @@ interface NoteModalProps {
 const NoteModal: React.FC<NoteModalProps> = ({ verseId, onClose }) => {
   const [content, setContent] = useState('');
   const [loading, setLoading] = useState(true);
+  const [existingNoteId, setExistingNoteId] = useState<string | null>(null);
 
   useEffect(() => {
     const loadNote = async () => {
       const existingNote = await db.notes.where('verseId').equals(verseId).first();
       if (existingNote) {
         setContent(existingNote.content);
+        setExistingNoteId(existingNote.id);
       }
       setLoading(false);
     };
@@ -22,10 +24,8 @@ const NoteModal: React.FC<NoteModalProps> = ({ verseId, onClose }) => {
   }, [verseId]);
 
   const handleSave = async () => {
-    const existingNote = await db.notes.where('verseId').equals(verseId).first();
-    
-    if (existingNote) {
-      await db.notes.update(existingNote.id, {
+    if (existingNoteId) {
+      await db.notes.update(existingNoteId, {
         content,
         updatedAt: Date.now(),
         syncStatus: 'changed'
@@ -39,6 +39,13 @@ const NoteModal: React.FC<NoteModalProps> = ({ verseId, onClose }) => {
         deviceId: 'local-dev',
         syncStatus: 'changed'
       });
+    }
+    onClose();
+  };
+
+  const handleDelete = async () => {
+    if (existingNoteId) {
+      await db.notes.delete(existingNoteId);
     }
     onClose();
   };
@@ -76,9 +83,16 @@ const NoteModal: React.FC<NoteModalProps> = ({ verseId, onClose }) => {
           rows={6}
           style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid #ccc', fontFamily: 'inherit' }}
         />
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
-          <button onClick={onClose} style={{ padding: '6px 12px', background: '#eee', border: '1px solid #ccc', borderRadius: '4px', cursor: 'pointer' }}>Cancel</button>
-          <button onClick={handleSave} style={{ padding: '6px 12px', background: '#4caf50', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>Save Note</button>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          {existingNoteId ? (
+            <button onClick={handleDelete} style={{ padding: '6px 12px', background: '#f44336', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>Delete</button>
+          ) : (
+            <div></div>
+          )}
+          <div style={{ display: 'flex', gap: '8px' }}>
+            <button onClick={onClose} style={{ padding: '6px 12px', background: '#eee', border: '1px solid #ccc', borderRadius: '4px', cursor: 'pointer' }}>Cancel</button>
+            <button onClick={handleSave} style={{ padding: '6px 12px', background: '#4caf50', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>Save Note</button>
+          </div>
         </div>
       </div>
     </div>

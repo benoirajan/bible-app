@@ -144,6 +144,21 @@ const Reader: React.FC<ReaderProps> = ({ versionId, bookId, chapter, autoSelectR
     setSelectedVerseIds(new Set());
   };
 
+  const handleClearHighlight = async () => {
+    const highlightIdsToDelete: string[] = [];
+    selectedVerseIds.forEach(verseId => {
+      const h = highlights.find(h => h.verseId === verseId);
+      if (h) {
+        highlightIdsToDelete.push(h.id);
+      }
+    });
+    
+    if (highlightIdsToDelete.length > 0) {
+      await db.highlights.bulkDelete(highlightIdsToDelete);
+    }
+    setSelectedVerseIds(new Set());
+  };
+
   if (isLoading) {
     return <div style={containerStyle}>Loading Chapter...</div>;
   }
@@ -311,6 +326,9 @@ const Reader: React.FC<ReaderProps> = ({ versionId, bookId, chapter, autoSelectR
           <button onClick={() => handleHighlight('#fff176')} style={{ background: '#fff176', border: '1px solid #ddd', padding: '4px 8px', cursor: 'pointer' }}>Yellow</button>
           <button onClick={() => handleHighlight('#a5d6a7')} style={{ background: '#a5d6a7', border: '1px solid #ddd', padding: '4px 8px', cursor: 'pointer' }}>Green</button>
           <button onClick={() => handleHighlight('#f48fb1')} style={{ background: '#f48fb1', border: '1px solid #ddd', padding: '4px 8px', cursor: 'pointer' }}>Pink</button>
+          {Array.from(selectedVerseIds).some(vid => highlights.some(h => h.verseId === vid)) && (
+            <button onClick={handleClearHighlight} style={{ background: '#eee', border: '1px solid #ccc', padding: '4px 8px', cursor: 'pointer' }}>Clear</button>
+          )}
           <button onClick={() => setSelectedVerseIds(new Set())} style={{ background: 'none', border: 'none', color: '#f44336', cursor: 'pointer' }}>Cancel</button>
         </div>
       )}
