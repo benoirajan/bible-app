@@ -7,6 +7,10 @@ import { SettingsProvider } from './context/SettingsContext'
 import Reader from './components/Reader'
 import Navigation from './components/Navigation'
 import Search from './components/Search'
+import CloudSync from './components/CloudSync'
+import DataSection from './components/DataSection'
+import QuickNote from './components/QuickNote'
+import StatusIndicator from './components/StatusIndicator'
 import './App.css'
 
 function App() {
@@ -14,11 +18,14 @@ function App() {
   const [noteContent, setNoteContent] = useState('')
   const [importProgress, setImportProgress] = useState<number | null>(null)
   const [fullImportProgress, setFullImportProgress] = useState<number | null>(null)
-  
+  const [importError, setImportError] = useState<string | null>(null)
+  const [fullImportError, setFullImportError] = useState<string | null>(null)
+  const [connectionMessage, setConnectionMessage] = useState<string | null>(null)
+
   const [currentBookId, setCurrentBookId] = useState('gen');
   const [currentChapter, setCurrentChapter] = useState(1);
   const [selectedVerses, setSelectedVerses] = useState<{ start: number; end: number } | null>(null);
-  
+
   const settings = useSettings();
   const notes = useNotes();
   const verses = useVerses();
@@ -69,9 +76,12 @@ function App() {
 
   const saveNote = async () => {
     if (!noteContent.trim()) return;
+    const verseId = selectedVerses
+      ? `${currentBookId}-${currentChapter}-${selectedVerses.start}-${selectedVerses.end}`
+      : `${currentBookId}-${currentChapter}`;
     await db.notes.add({
       id: crypto.randomUUID(),
-      verseId: 'test-1',
+      verseId,
       updatedAt: Date.now(),
       deviceId: 'local',
       content: noteContent,
@@ -82,6 +92,7 @@ function App() {
 
   const runImport = async () => {
     setImportProgress(0);
+    setImportError(null);
     try {
       const response = await fetch('/data/kjv_sample.json');
       const data = await response.json();
@@ -91,12 +102,14 @@ function App() {
       setTimeout(() => setImportProgress(null), 2000); // Clear progress after 2s
     } catch (err) {
       console.error('Import failed', err);
+      setImportError(err instanceof Error ? err.message : 'Import failed');
       setImportProgress(null);
     }
   };
 
   const runFullImport = async () => {
     setFullImportProgress(0);
+    setFullImportError(null);
     try {
       const response = await fetch('/data/kjv_full.json');
       const data = await response.json();
@@ -106,20 +119,21 @@ function App() {
       setTimeout(() => setFullImportProgress(null), 2000);
     } catch (err) {
       console.error('Full import failed', err);
+      setFullImportError(err instanceof Error ? err.message : 'Full import failed');
       setFullImportProgress(null);
     }
   };
 
   const checkCloudConnection = async () => {
+    setConnectionMessage(null);
     try {
       // Simple count query to check connection
       const { count, error } = await supabase.from('notes').select('*', { count: 'exact', head: true });
       if (error) throw error;
-      console.log('Connection Successful');
-      alert('Cloud Connection Successful! Count: ' + (count || 0));
+      setConnectionMessage('Cloud Connection Successful! Count: ' + (count || 0));
     } catch (error) {
       console.error('Cloud Connection Failed', error);
-      alert('Cloud Connection Failed. Check console for details.');
+      setConnectionMessage('Cloud Connection Failed. Check console for details.');
     }
   };
 
@@ -127,19 +141,15 @@ function App() {
 
   return (
     <SettingsProvider>
-      <div style={{ position: 'fixed', top: 10, right: 10, padding: '5px 10px', borderRadius: '5px', backgroundColor: isOnline ? '#4caf50' : '#f44336', color: 'white', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px', zIndex: 1000 }}>
-        <div>Status: {isOnline ? 'Online' : 'Offline'}</div>
-        <div style={{ fontSize: '0.8rem', opacity: 0.9 }}>DB Version: {db.verno}</div>
-        <div style={{ fontSize: '0.8rem', opacity: 0.9 }}>Setup: {setupComplete ? 'Complete' : 'Initializing...'}</div>
-      </div>
+      <StatusIndicator isOnline={isOnline} db={db} setupComplete={setupComplete} />
       
-      <main style={{ maxWidth: '1200px', margin: '0 auto', padding: '20px' }}>
-        <header style={{ textAlign: 'center', marginBottom: '40px' }}>
-          <h1 style={{ fontSize: '2.5rem', color: '#2c3e50', marginBottom: '10px' }}>Bible Study App</h1>
-          <p style={{ color: '#7f8c8d' }}>Deepen your study with notes, highlights, and bookmarks.</p>
+      <main className="main-container">
+        <header className="app-header">
+          <h1 className="app-title">Bible Study App</h1>
+          <p className="app-subtitle">Deepen your study with notes, highlights, and bookmarks.</p>
         </header>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '300px 1fr', gap: '30px', alignItems: 'start' }}>
+        <div className="grid-layout">
           <aside>
             <Navigation 
               currentBookId={currentBookId} 
@@ -149,63 +159,28 @@ function App() {
               onBookmarkNavigate={handleBookmarkNavigate}
             />
             
-            <div style={{ marginBottom: '20px', padding: '15px', border: '1px solid #ccc', borderRadius: '8px' }}>
-              <h3>Cloud Sync</h3>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                <button 
-                  onClick={startSync} 
-                  disabled={isSyncing}
-                  style={{ width: '100%', padding: '10px', backgroundColor: '#3498db', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
-                >
-                  {isSyncing ? 'Syncing...' : 'Sync Now'}
-                </button>
-                {syncMeta?.lastSyncTime && (
-                  <div style={{ fontSize: '0.75rem', color: '#666', textAlign: 'center' }}>
-                    Last: {new Date(syncMeta.lastSyncTime).toLocaleString()}
-                  </div>
-                )}
-                <button 
-                  onClick={checkCloudConnection}
-                  style={{ width: '100%', padding: '6px', background: 'none', border: '1px solid #ccc', borderRadius: '4px', cursor: 'pointer', fontSize: '0.8rem' }}
-                >
-                  Check Connection
-                </button>
-              </div>
-            </div>
+            <CloudSync 
+              isSyncing={isSyncing} 
+              syncMeta={syncMeta} 
+              startSync={startSync} 
+              connectionMessage={connectionMessage} 
+              checkCloudConnection={checkCloudConnection} 
+            />
 
-            <div style={{ marginBottom: '20px', padding: '15px', border: '1px solid #ccc', borderRadius: '8px' }}>
-              <h3>Settings & Data</h3>
-              <button 
-                onClick={runImport} 
-                disabled={importProgress !== null}
-                style={{ width: '100%', padding: '8px', marginBottom: '8px' }}
-              >
-                {importProgress !== null ? `Importing ${importProgress}%` : 'Import KJV Sample'}
-              </button>
-              {importProgress !== null && (
-                <div style={{ width: '100%', height: '4px', background: '#eee', borderRadius: '2px', overflow: 'hidden', marginBottom: '8px' }}>
-                  <div style={{ width: `${importProgress}%`, height: '100%', background: '#2196f3' }}></div>
-                </div>
-              )}
-              <button 
-                onClick={runFullImport} 
-                disabled={fullImportProgress !== null}
-                style={{ width: '100%', padding: '8px', marginBottom: '8px', backgroundColor: '#27ae60', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
-              >
-                {fullImportProgress !== null ? `Importing Full Bible ${fullImportProgress}%` : 'Download Full Bible (KJV)'}
-              </button>
-              {fullImportProgress !== null && (
-                <div style={{ width: '100%', height: '4px', background: '#eee', borderRadius: '2px', overflow: 'hidden', marginBottom: '8px' }}>
-                  <div style={{ width: `${fullImportProgress}%`, height: '100%', background: '#2ecc71' }}></div>
-                </div>
-              )}
-            </div>
+            <DataSection 
+              importProgress={importProgress} 
+              runImport={runImport} 
+              importError={importError} 
+              fullImportProgress={fullImportProgress} 
+              runFullImport={runFullImport} 
+              fullImportError={fullImportError} 
+            />
           </aside>
 
           <section>
             <Search onNavigate={handleBookmarkNavigate} />
 
-            <div style={{ marginBottom: '30px', border: '1px solid #4caf50', borderRadius: '12px', background: '#fff', boxShadow: '0 2px 10px rgba(0,0,0,0.05)', overflow: 'hidden' }}>
+            <div className="reader-section">
               <Reader 
                 versionId='kjv' 
                 bookId={currentBookId} 
@@ -214,27 +189,12 @@ function App() {
               />
             </div>
 
-            <div style={{ marginBottom: '20px', padding: '20px', border: '1px solid #ccc', borderRadius: '8px', background: '#f9f9f9' }}>
-              <h3>Quick Note</h3>
-              <div style={{ display: 'flex', gap: '8px', marginBottom: '15px' }}>
-                <input 
-                  type="text" 
-                  value={noteContent} 
-                  onChange={(e) => setNoteContent(e.target.value)}
-                  placeholder="Add a quick thought..."
-                  style={{ flex: 1, padding: '10px', borderRadius: '4px', border: '1px solid #ddd' }}
-                />
-                <button onClick={saveNote} style={{ padding: '10px 20px', backgroundColor: '#27ae60', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>Save</button>
-              </div>
-              <ul style={{ listStyle: 'none', padding: 0, margin: 0, maxHeight: '200px', overflowY: 'auto' }}>
-                {notes?.slice().reverse().map(note => (
-                  <li key={note.id} style={{ padding: '10px', borderBottom: '1px solid #eee', fontSize: '0.9rem' }}>
-                    <small style={{ color: '#95a5a6' }}>{new Date(note.updatedAt).toLocaleString()}</small>
-                    <div style={{ marginTop: '4px' }}>{note.content}</div>
-                  </li>
-                ))}
-              </ul>
-            </div>
+            <QuickNote 
+              noteContent={noteContent} 
+              setNoteContent={setNoteContent} 
+              saveNote={saveNote} 
+              notes={notes} 
+            />
           </section>
         </div>
       </main>

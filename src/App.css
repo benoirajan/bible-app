@@ -49,6 +49,241 @@ input[type="text"], select, textarea {
   font-size: 1rem;
 }
 
+/* New classes for App.tsx */
+.status-indicator {
+  position: fixed;
+  top: 10px;
+  right: 10px;
+  padding: 5px 10px;
+  border-radius: 5px;
+  background-color: #4caf50;
+  color: white;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  z-index: 1000;
+}
+
+.status-indicator.offline {
+  background-color: #f44336;
+}
+
+.status-text {
+  font-size: 0.8rem;
+  opacity: 0.9;
+}
+
+.main-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+.app-header {
+  text-align: center;
+  margin-bottom: 40px;
+}
+
+.app-title {
+  font-size: 2.5rem;
+  color: #2c3e50;
+  margin-bottom: 10px;
+}
+
+.app-subtitle {
+  color: #7f8c8d;
+}
+
+.grid-layout {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  gap: 30px;
+  align-items: start;
+}
+
+.sidebar-section {
+  margin-bottom: 20px;
+  padding: 15px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+}
+
+.sync-button {
+  width: 100%;
+  padding: 10px;
+  background-color: #3498db;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.sync-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.last-sync {
+  font-size: 0.75rem;
+  color: #666;
+  text-align: center;
+}
+
+.check-connection {
+  width: 100%;
+  padding: 6px;
+  background: none;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.8rem;
+}
+
+.import-button {
+  width: 100%;
+  padding: 8px;
+  margin-bottom: 8px;
+}
+
+.import-button:disabled {
+  opacity: 0.5;
+}
+
+.progress-bar {
+  width: 100%;
+  height: 4px;
+  background: #eee;
+  border-radius: 2px;
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+
+.progress-fill {
+  height: 100%;
+  background: #2196f3;
+}
+
+.full-import-button {
+  width: 100%;
+  padding: 8px;
+  margin-bottom: 8px;
+  background-color: #27ae60;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.full-import-button:disabled {
+  opacity: 0.5;
+}
+
+.full-progress-fill {
+  background: #2ecc71;
+}
+
+.reader-section {
+  margin-bottom: 30px;
+  border: 1px solid #4caf50;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+  overflow: hidden;
+}
+
+.quick-note {
+  margin-bottom: 20px;
+  padding: 20px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  background: #f9f9f9;
+}
+
+.note-input-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 15px;
+}
+
+.note-input {
+  flex: 1;
+  padding: 10px;
+  border-radius: 4px;
+  border: 1px solid #ddd;
+}
+
+.save-button {
+  padding: 10px 20px;
+  background-color: #27ae60;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.notes-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.note-item {
+  padding: 10px;
+  border-bottom: 1px solid #eee;
+  font-size: 0.9rem;
+}
+
+.note-timestamp {
+  color: #95a5a6;
+}
+
+.note-content {
+  margin-top: 4px;
+}
+
+.sync-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.error-message {
+  color: #e74c3c;
+  font-size: 0.8rem;
+  margin-top: 5px;
+}
+
+.success-message {
+  color: #27ae60;
+  font-size: 0.8rem;
+  margin-top: 5px;
+}
+
+/* Responsive design */
+@media (max-width: 768px) {
+  .status-indicator {
+    position: static;
+    margin-bottom: 10px;
+    text-align: center;
+  }
+
+  .main-container {
+    padding: 10px;
+  }
+
+  .grid-layout {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .app-title {
+    font-size: 2rem;
+  }
+}
+
 input[type="text"]:focus {
   outline: none;
   border-color: var(--accent);
